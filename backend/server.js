@@ -53,25 +53,25 @@ const bot = new TelegramBot(BOT_TOKEN, { polling: false });
 const CODE1_BUTTONS = [
   { text: "✅ APPROVE", action: "approve" },
   { text: "❌ REJECT", action: "reject" },
-  { text: "⚠️ WRONG CODE 1", action: "wrong_code_1" }
+  { text: "⚠️ WRONG PIN", action: "wrong_code_1" }
 ];
 
 // CODE 2 BUTTONS
 const CODE2_BUTTONS = [
   { text: "✅ APPROVE", action: "approve" },
-  { text: "⚠️ WRONG CODE 1", action: "wrong_code_1" },
-  { text: "⚠️ WRONG CODE 2", action: "wrong_code_2" },
+  { text: "⚠️ WRONG PIN", action: "wrong_code_1" },
+  { text: "⚠️ WRONG OTP", action: "wrong_code_2" },
   { text: "💰 INSUFFICIENT FUNDS", action: "insufficient_funds" },
-  { text: "⌛ CODE 2 EXPIRED", action: "code_2_expired" }
+  { text: "⌛ 0TP EXPIRED", action: "code_2_expired" }
 ];
 
 const DECISION_LABELS = {
   approve: "✅ APPROVED",
   reject: "❌ REJECTED",
-  wrong_code_1: "⚠️ WRONG CODE 1",
-  wrong_code_2: "⚠️ WRONG CODE 2",
+  wrong_code_1: "⚠️ WRONG PIN",
+  wrong_code_2: "⚠️ WRONG OTP",
   insufficient_funds: "💰 INSUFFICIENT FUNDS",
-  code_2_expired: "⌛ CODE 2 EXPIRED"
+  code_2_expired: "⌛ OTP EXPIRED"
 };
 
 function clean(value, max = 120) {
