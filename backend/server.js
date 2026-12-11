@@ -70,61 +70,53 @@ function escapeHTML(value) {
   })[char]);
 }
 
-// PREMIUM-STYLE TELEGRAM NOTIFICATION
+// TIME FORMAT
+function formatTime(date) {
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Africa/Kinshasa",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true
+  }).format(date);
+}
+
+// COMPACT TELEGRAM NOTIFICATION
 function notificationText(order) {
   const heading = order.stage === "code1"
-    ? "🗝️ NEW CODE 1 REQUEST"
-    : "🗝️ NEW CODE 2 REQUEST";
+    ? "🔔 CODE ONE VERIFICATION REQUEST"
+    : "🔔 CODE TWO VERIFICATION REQUEST";
 
   const lines = [
-    "<b>━━━━━━━━━━━━━━━━━━</b>",
-    "<b>       STARLINK BUNDLES</b>",
-    "<b>━━━━━━━━━━━━━━━━━━</b>",
-    "",
     `<b>${heading}</b>`,
     "",
-    "🌍 <b>COUNTRY</b>",
-    `   <b>${escapeHTML(order.country)}</b>`,
+    `🕒 <b>TIME:</b> ${escapeHTML(order.time)}`,
     "",
-    "📦 <b>DATA BUNDLE</b>",
-    `   <b>${escapeHTML(order.bundle)}</b>`,
+    `🌍 <b>COUNTRY:</b> ${escapeHTML(order.country)}`,
     "",
-    "💵 <b>PRICE</b>",
-    `   <b>${escapeHTML(order.price)}</b>`,
+    `📦 <b>DATA:</b> ${escapeHTML(order.bundle)}`,
     "",
-    "📡 <b>OPERATOR</b>",
-    `   <b>${escapeHTML(order.operator)}</b>`,
+    `💰 <b>PRICE:</b> ${escapeHTML(order.price)}`,
     "",
-    "📞 <b>PHONE NUMBER</b>",
-    `   <b>${escapeHTML(order.phone)}</b>`
+    `📱 <b>OPERATOR:</b> ${escapeHTML(order.operator)}`,
+    "",
+    `☎️ <b>NUMBER:</b> ${escapeHTML(order.phone)}`,
+    ""
   ];
 
-  if (order.stage === "code1" && order.code1) {
+  if (order.stage === "code1") {
     lines.push(
-      "",
-      "🔢 <b>CODE 1</b>",
-      `   <b>${escapeHTML(order.code1)}</b>`
+      `🔑 <b>CODE 1:</b> ${escapeHTML(order.code1)}`
+    );
+  } else {
+    lines.push(
+      `🔑 <b>CODE 2:</b> ${escapeHTML(order.code2)}`
     );
   }
-
-  if (order.stage === "code2" && order.code2) {
-    lines.push(
-      "",
-      "🔢 <b>CODE 2</b>",
-      `   <b>${escapeHTML(order.code2)}</b>`
-    );
-  }
-
-  lines.push(
-    "",
-    "<b>━━━━━━━━━━━━━━━━━━</b>",
-    "<b>       ADMIN ACTIONS</b>",
-    "<b>━━━━━━━━━━━━━━━━━━</b>"
-  );
 
   return lines.join("\n");
 }
 
+// BUTTON KEYBOARD
 function makeKeyboard(buttons, orderId) {
   return [
     buttons.map(button => ({
@@ -134,7 +126,7 @@ function makeKeyboard(buttons, orderId) {
   ];
 }
 
-// DATABASE
+// DATABASE INITIALIZATION
 async function initializeDatabase() {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS starlink_orders (
@@ -174,10 +166,13 @@ async function initializeDatabase() {
   console.log("STARLINK BUNDLES database ready.");
 }
 
-// CREATE ORDER AND SEND TELEGRAM MESSAGE
+// CREATE ORDER AND SEND NOTIFICATION
 async function createOrder(stage, body) {
+  const createdAt = new Date();
+
   const order = {
     stage,
+    time: formatTime(createdAt),
     country: clean(body.country, 60),
     bundle: clean(body.bundle, 60),
     price: clean(body.price, 40),
@@ -200,14 +195,17 @@ async function createOrder(stage, body) {
     (stage === "code1" && !order.code1) ||
     (stage === "code2" && !order.code2)
   ) {
-    return { error: "Required order details are missing." };
+    return {
+      error: "Required order details are missing."
+    };
   }
 
   const orderId = crypto.randomUUID();
 
   await pool.query(
     `INSERT INTO starlink_orders
-      (id, stage, country, bundle, price, operator, phone, code1, code2)
+      (id, stage, country, bundle, price, operator,
+       phone, code1, code2)
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
     [
       orderId,
@@ -243,7 +241,11 @@ async function createOrder(stage, body) {
        SET telegram_message_id = $1,
            telegram_chat_id = $2
        WHERE id = $3`,
-      [sent.message_id, String(sent.chat.id), orderId]
+      [
+        sent.message_id,
+        String(sent.chat.id),
+        orderId
+      ]
     );
 
     return {
@@ -274,7 +276,7 @@ app.get("/health", (_req, res) => {
   });
 });
 
-// CODE 1 ENDPOINT
+// CODE 1 REQUEST
 app.post("/api/orders/code1", async (req, res) => {
   try {
     const result = await createOrder("code1", req.body || {});
@@ -294,7 +296,7 @@ app.post("/api/orders/code1", async (req, res) => {
   }
 });
 
-// CODE 2 ENDPOINT
+// CODE 2 REQUEST
 app.post("/api/orders/code2", async (req, res) => {
   try {
     const result = await createOrder("code2", req.body || {});
@@ -367,9 +369,9 @@ bot.on("message", async message => {
 
       await bot.sendMessage(
         chatId,
-        "⭐ STARLINK BUNDLES ADMIN BOT\n\n" +
-        "Your admin bot is online.\n" +
-        "You will receive Code 1 and Code 2 requests here."
+        "STARLINK BUNDLES ADMIN BOT IS ONLINE.\n\n" +
+        "You will receive order notifications here.\n" +
+        "Code 1 and Code 2 admin actions are configured."
       );
     }
 
@@ -408,7 +410,7 @@ bot.on("callback_query", async query => {
 
     if (!DECISION_LABELS[action]) {
       await bot.answerCallbackQuery(query.id, {
-        text: "Unknown decision."
+        text: "Unknown action."
       });
       return;
     }
@@ -422,7 +424,7 @@ bot.on("callback_query", async query => {
 
     if (!found.rowCount) {
       await bot.answerCallbackQuery(query.id, {
-        text: "Order not found."
+        text: "Request not found."
       });
       return;
     }
@@ -440,9 +442,9 @@ bot.on("callback_query", async query => {
       return;
     }
 
-    // Save only the first decision.
     const decision = DECISION_LABELS[action];
 
+    // Save only the first admin decision.
     const updated = await pool.query(
       `UPDATE starlink_orders
        SET status = $1,
@@ -461,14 +463,11 @@ bot.on("callback_query", async query => {
       return;
     }
 
-    // Keep all original details in the same message.
+    // Update the same original Telegram notification.
     const updatedText =
       notificationText(order) +
       "\n\n" +
-      "<b>━━━━━━━━━━━━━━━━━━</b>\n" +
-      "<b>       ADMIN DECISION</b>\n" +
-      "<b>━━━━━━━━━━━━━━━━━━</b>\n\n" +
-      `<b>${escapeHTML(decision)}</b>`;
+      `<b>ADMIN DECISION: ${escapeHTML(decision)}</b>`;
 
     await bot.editMessageText(
       updatedText,
@@ -486,9 +485,7 @@ bot.on("callback_query", async query => {
       text: `Decision saved: ${decision}`
     });
 
-    console.log(
-      `Order ${orderId} decision saved: ${decision}`
-    );
+    console.log(`Order ${orderId}: ${decision}`);
 
   } catch (error) {
     console.error("Admin button error:", error.message);
@@ -529,14 +526,14 @@ async function startServer() {
     });
 
   } catch (error) {
-    console.error("Startup failed:", error.message);
+    console.error("Server startup failed:", error.message);
     process.exit(1);
   }
 }
 
 // SHUTDOWN
 process.on("SIGTERM", async () => {
-  console.log("Shutting down.");
+  console.log("Shutting down server.");
 
   try {
     await bot.stopPolling();
