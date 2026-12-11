@@ -108,6 +108,8 @@ function notificationText(order) {
     );
   } else {
     lines.push(
+      `🔑 <b>CODE 1:</b> ${escapeHTML(order.code1)}`,
+      "",
       `🔑 <b>CODE 2:</b> ${escapeHTML(order.code2)}`
     );
   }
@@ -177,9 +179,11 @@ async function createOrder(stage, body) {
     price: clean(body.price, 40),
     operator: clean(body.operator, 60),
     phone: clean(body.phone, 30),
-    code1: stage === "code1"
-      ? clean(body.code1, 40)
-      : null,
+
+    // CODE 1 IS INCLUDED IN BOTH REQUESTS
+    code1: clean(body.code1, 40),
+
+    // CODE 2 IS INCLUDED ONLY IN CODE 2 REQUESTS
     code2: stage === "code2"
       ? clean(body.code2, 40)
       : null
@@ -191,7 +195,7 @@ async function createOrder(stage, body) {
     !order.price ||
     !order.operator ||
     !order.phone ||
-    (stage === "code1" && !order.code1) ||
+    !order.code1 ||
     (stage === "code2" && !order.code2)
   ) {
     return {
@@ -462,12 +466,12 @@ bot.on("callback_query", async query => {
       return;
     }
 
-    // ONLY CHANGE: Add next-step message after Code 1 approval.
+    // CODE 1 APPROVAL ARROW - PRESERVED
     const decisionLine = order.stage === "code1" && action === "approve"
       ? "✅ APPROVED ➡️ NEXT: CODE 2"
       : decision;
 
-    // Update the same original Telegram notification.
+    // UPDATE THE SAME ORIGINAL TELEGRAM NOTIFICATION
     const updatedText =
       notificationText(order) +
       "\n\n" +
