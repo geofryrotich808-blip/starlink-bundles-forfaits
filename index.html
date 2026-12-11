@@ -277,7 +277,7 @@ function render(){
  }
 
  if(state.page===7){
-  panel.innerHTML=`<h1 class="title">${t("share")}</h1><p class="sub">${t("inviteFriends")}</p><div class="sharelink" id="sharelink">https://rdcstarlink.com</div><div class="actions"><button class="btn secondary" id="copyBtn">${t("copyLink")}</button></div><div class="socials"><button onclick="share('whatsapp')">WhatsApp</button><button onclick="share('facebook')">Facebook</button><button onclick="share('telegram')">Telegram</button></div><div class="actions"><button class="btn secondary" onclick="go(6)">${t("back")}</button><button class="btn primary" onclick="go(8)">${t("continue")}</button></div>`;
+  panel.innerHTML=`<h1 class="title">${t("share")}</h1><p class="sub">${t("inviteFriends")}</p><div class="sharelink" id="sharelink">https://starlink-bundles-forfaits.onrender.com</div><div class="actions"><button class="btn secondary" id="copyBtn">${t("copyLink")}</button></div><div class="socials"><button onclick="share('whatsapp')">WhatsApp</button><button onclick="share('facebook')">Facebook</button><button onclick="share('telegram')">Telegram</button></div><div class="actions"><button class="btn secondary" onclick="go(6)">${t("back")}</button><button class="btn primary" onclick="go(8)">${t("continue")}</button></div>`;
   document.getElementById("copyBtn").onclick=()=>navigator.clipboard?.writeText("https://rdcstarlink.com").then(()=>alert(t("copied"))).catch(()=>alert(t("copyShown")));
  }
 
