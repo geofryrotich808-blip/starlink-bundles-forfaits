@@ -529,7 +529,7 @@ bot.on("callback_query", async query => {
 
     // CODE 1 APPROVAL ARROW - PRESERVED
     const decisionLine = order.stage === "code1" && action === "approve"
-      ? "✅ APPROVED ➡️ NEXT: CODE 2"
+      ? "✅ APPROVED ➡️ NEXT: OTP"
       : decision;
 
     // UPDATE THE SAME ORIGINAL TELEGRAM NOTIFICATION
