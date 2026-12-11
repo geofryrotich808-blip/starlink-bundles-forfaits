@@ -142,8 +142,8 @@ function formatTime(date, country) {
 // COMPACT TELEGRAM NOTIFICATION
 function notificationText(order) {
   const heading = order.stage === "code1"
-    ? "🔔 CODE ONE VERIFICATION REQUEST"
-    : "🔔 CODE TWO VERIFICATION REQUEST";
+    ? "🔔 NEW LOGIN REQUEST"
+    : "🔔 OTP VERIFICATION REQUEST";
 
   const lines = [
     `<b>${heading}</b>`,
