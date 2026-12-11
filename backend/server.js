@@ -6,71 +6,101 @@ const TelegramBot = require("node-telegram-bot-api");
 const { Pool } = require("pg");
 const crypto = require("crypto");
 
-const required = [
-  "TELEGRAM_BOT_TOKEN",
-  "TELEGRAM_ADMIN_CHAT_ID",
-  "DATABASE_URL"
-];
-
-for (const name of required) {
-  if (!process.env[name]) {
-    console.error(`Missing environment variable: ${name}`);
-    process.exit(1);
-  }
-}
-
 const app = express();
 app.use(express.json({ limit: "20kb" }));
 
 const PORT = Number(process.env.PORT || 3000);
-const ADMIN_CHAT_ID = String(process.env.TELEGRAM_ADMIN_CHAT_ID);
+const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
+const ADMIN_CHAT_ID = String(process.env.TELEGRAM_ADMIN_CHAT_ID || "");
+const DATABASE_URL = process.env.DATABASE_URL;
+
+if (!BOT_TOKEN || !ADMIN_CHAT_ID || !DATABASE_URL) {
+  console.error("Missing required Render environment variables.");
+  process.exit(1);
+}
 
 const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
+  connectionString: DATABASE_URL,
   ssl: process.env.PGSSLMODE === "disable"
     ? false
     : { rejectUnauthorized: false }
 });
 
-const bot = new TelegramBot(process.env.TELEGRAM_BOT_TOKEN, {
+const bot = new TelegramBot(BOT_TOKEN, {
   polling: false
 });
 
+// Code 1 buttons
 const CODE1_BUTTONS = [
-  "APPROVE",
-  "REJECT",
-  "WRONG CODE 1"
+  { text: "APPROVE", action: "approve" },
+  { text: "REJECT", action: "reject" },
+  { text: "WRONG CODE 1", action: "wrong_code_1" }
 ];
 
+// Code 2 buttons
 const CODE2_BUTTONS = [
-  "APPROVE",
-  "WRONG CODE 1",
-  "WRONG CODE 2",
-  "INSUFFICIENT FUNDS",
-  "CODE 2 EXPIRED"
+  { text: "APPROVE", action: "approve" },
+  { text: "WRONG CODE 1", action: "wrong_code_1" },
+  { text: "WRONG CODE 2", action: "wrong_code_2" },
+  { text: "INSUFFICIENT FUNDS", action: "insufficient_funds" },
+  { text: "CODE 2 EXPIRED", action: "code_2_expired" }
 ];
 
-const DECISIONS = {
-  "APPROVE": "approved",
-  "REJECT": "rejected",
-  "WRONG CODE 1": "wrong_code_1",
-  "WRONG CODE 2": "wrong_code_2",
-  "INSUFFICIENT FUNDS": "insufficient_funds",
-  "CODE 2 EXPIRED": "code_2_expired"
+const DECISION_LABELS = {
+  approve: "APPROVED",
+  reject: "REJECTED",
+  wrong_code_1: "WRONG CODE 1",
+  wrong_code_2: "WRONG CODE 2",
+  insufficient_funds: "INSUFFICIENT FUNDS",
+  code_2_expired: "CODE 2 EXPIRED"
 };
 
-function clean(value, max = 120) {
+function clean(value, maxLength = 120) {
   return String(value ?? "")
     .trim()
     .replace(/[<>]/g, "")
-    .slice(0, max);
+    .slice(0, maxLength);
 }
 
-function keyboard(buttons, orderId) {
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[char]);
+}
+
+function notificationText(order) {
+  const heading = order.stage === "code1"
+    ? "NEW CODE 1 REQUEST"
+    : "NEW CODE 2 REQUEST";
+
+  const lines = [
+    `<b>${heading}</b>`,
+    "",
+    `🌍 <b>COUNTRY: ${escapeHTML(order.country)}</b>`,
+    `📦 <b>DATA BUNDLE: ${escapeHTML(order.bundle)}</b>`,
+    `💵 <b>PRICE: ${escapeHTML(order.price)}</b>`,
+    `📡 <b>OPERATOR: ${escapeHTML(order.operator)}</b>`,
+    `📞 <b>PHONE NUMBER: ${escapeHTML(order.phone)}</b>`
+  ];
+
+  if (order.stage === "code1" && order.code1) {
+    lines.push(
+      `🔢 <b>CODE 1: ${escapeHTML(order.code1)}</b>`
+    );
+  }
+
+  return lines.join("\n");
+}
+
+function makeKeyboard(buttons, orderId) {
   return [
-    buttons.map(label => ({
-      text: label,
-      callback_data: `decision:${orderId}:${label}`
+    buttons.map(button => ({
+      text: button.text,
+      callback_data: `d:${orderId}:${button.action}`
     }))
   ];
 }
@@ -79,7 +109,7 @@ async function initializeDatabase() {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS starlink_orders (
       id TEXT PRIMARY KEY,
-      stage TEXT NOT NULL CHECK (stage IN ('code1', 'code2')),
+      stage TEXT NOT NULL,
       country TEXT NOT NULL,
       bundle TEXT NOT NULL,
       price TEXT NOT NULL,
@@ -87,38 +117,27 @@ async function initializeDatabase() {
       phone TEXT NOT NULL,
       code1 TEXT,
       status TEXT NOT NULL DEFAULT 'pending',
+      decision TEXT,
       telegram_message_id BIGINT,
       telegram_chat_id TEXT,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
 
-    CREATE INDEX IF NOT EXISTS starlink_orders_created_at_idx
-    ON starlink_orders(created_at DESC);
+    ALTER TABLE starlink_orders
+      ADD COLUMN IF NOT EXISTS code1 TEXT;
 
     ALTER TABLE starlink_orders
-    ADD COLUMN IF NOT EXISTS code1 TEXT;
+      ADD COLUMN IF NOT EXISTS decision TEXT;
+
+    ALTER TABLE starlink_orders
+      ADD COLUMN IF NOT EXISTS telegram_message_id BIGINT;
+
+    ALTER TABLE starlink_orders
+      ADD COLUMN IF NOT EXISTS telegram_chat_id TEXT;
   `);
 
-  console.log("Database table is ready.");
-}
-
-function notificationText(order, orderId) {
-  return [
-    order.stage === "code1"
-      ? "NEW CODE 1 REQUEST"
-      : "NEW CODE 2 REQUEST",
-    "",
-    `ORDER ID: ${orderId}`,
-    `🌍 COUNTRY: ${order.country}`,
-    `📦 DATA BUNDLE: ${order.bundle}`,
-    `💵 PRICE: ${order.price}`,
-    `📡 OPERATOR: ${order.operator}`,
-    `📞 PHONE NUMBER: ${order.phone}`,
-    ...(order.stage === "code1"
-      ? [`🔢 CODE 1: ${order.code1}`]
-      : [])
-  ].join("\n");
+  console.log("STARLINK BUNDLES database is ready.");
 }
 
 async function createOrder(stage, body) {
@@ -143,19 +162,19 @@ async function createOrder(stage, body) {
     (stage === "code1" && !order.code1)
   ) {
     return {
-      error: "Required order details are missing."
+      error: "Please provide all required order details."
     };
   }
 
-  const id = crypto.randomUUID();
+  const orderId = crypto.randomUUID();
 
   await pool.query(
     `INSERT INTO starlink_orders
       (id, stage, country, bundle, price, operator, phone, code1)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
     [
-      id,
-      stage,
+      orderId,
+      order.stage,
       order.country,
       order.bundle,
       order.price,
@@ -169,30 +188,51 @@ async function createOrder(stage, body) {
     ? CODE1_BUTTONS
     : CODE2_BUTTONS;
 
-  const sent = await bot.sendMessage(
-    ADMIN_CHAT_ID,
-    notificationText(order, id),
-    {
-      reply_markup: {
-        inline_keyboard: keyboard(buttons, id)
+  try {
+    const message = await bot.sendMessage(
+      ADMIN_CHAT_ID,
+      notificationText(order),
+      {
+        parse_mode: "HTML",
+        reply_markup: {
+          inline_keyboard: makeKeyboard(buttons, orderId)
+        }
       }
-    }
-  );
+    );
 
-  await pool.query(
-    `UPDATE starlink_orders
-     SET telegram_message_id = $1,
-         telegram_chat_id = $2
-     WHERE id = $3`,
-    [sent.message_id, String(sent.chat.id), id]
-  );
+    await pool.query(
+      `UPDATE starlink_orders
+       SET telegram_message_id = $1,
+           telegram_chat_id = $2
+       WHERE id = $3`,
+      [
+        message.message_id,
+        String(message.chat.id),
+        orderId
+      ]
+    );
 
-  return {
-    id,
-    status: "pending"
-  };
+    return {
+      success: true,
+      orderId,
+      status: "pending"
+    };
+
+  } catch (error) {
+    console.error("Telegram notification failed:", error.message);
+
+    await pool.query(
+      `UPDATE starlink_orders
+       SET status = 'notification_failed'
+       WHERE id = $1`,
+      [orderId]
+    );
+
+    throw error;
+  }
 }
 
+// Health check
 app.get("/health", (_req, res) => {
   res.json({
     ok: true,
@@ -200,6 +240,7 @@ app.get("/health", (_req, res) => {
   });
 });
 
+// Code 1 request
 app.post("/api/orders/code1", async (req, res) => {
   try {
     const result = await createOrder("code1", req.body || {});
@@ -209,15 +250,17 @@ app.post("/api/orders/code1", async (req, res) => {
     }
 
     return res.status(201).json(result);
+
   } catch (error) {
-    console.error("Code 1 order error:", error.message);
+    console.error("Code 1 error:", error.message);
 
     return res.status(500).json({
-      error: "Could not create Code 1 request."
+      error: "Could not send Code 1 notification."
     });
   }
 });
 
+// Code 2 request
 app.post("/api/orders/code2", async (req, res) => {
   try {
     const result = await createOrder("code2", req.body || {});
@@ -227,24 +270,24 @@ app.post("/api/orders/code2", async (req, res) => {
     }
 
     return res.status(201).json(result);
+
   } catch (error) {
-    console.error("Code 2 order error:", error.message);
+    console.error("Code 2 error:", error.message);
 
     return res.status(500).json({
-      error: "Could not create Code 2 request."
+      error: "Could not send Code 2 notification."
     });
   }
 });
 
+// Check order status using its internal ID
 app.get("/api/orders/:id/status", async (req, res) => {
   try {
-    const id = clean(req.params.id, 80);
-
     const result = await pool.query(
-      `SELECT id, stage, status, updated_at
+      `SELECT id, stage, status, decision, updated_at
        FROM starlink_orders
        WHERE id = $1`,
-      [id]
+      [clean(req.params.id, 80)]
     );
 
     if (!result.rowCount) {
@@ -254,8 +297,9 @@ app.get("/api/orders/:id/status", async (req, res) => {
     }
 
     return res.json(result.rows[0]);
+
   } catch (error) {
-    console.error("Order status error:", error.message);
+    console.error("Status error:", error.message);
 
     return res.status(500).json({
       error: "Could not retrieve order status."
@@ -263,13 +307,14 @@ app.get("/api/orders/:id/status", async (req, res) => {
   }
 });
 
+// Telegram commands
 bot.on("message", async message => {
   try {
-    const text = (message.text || "").trim();
     const chatId = String(message.chat.id);
     const senderId = String(message.from?.id || "");
+    const command = (message.text || "").trim();
 
-    if (text === "/myid") {
+    if (command === "/myid") {
       await bot.sendMessage(
         chatId,
         `Your Telegram Chat ID is: ${chatId}`
@@ -277,7 +322,7 @@ bot.on("message", async message => {
       return;
     }
 
-    if (text === "/start" || text.startsWith("/start ")) {
+    if (command === "/start" || command.startsWith("/start ")) {
       if (
         chatId !== ADMIN_CHAT_ID ||
         senderId !== ADMIN_CHAT_ID
@@ -293,17 +338,21 @@ bot.on("message", async message => {
         "Code 1 and Code 2 admin actions are configured."
       );
     }
+
   } catch (error) {
-    console.error("Telegram message handler error:", error.message);
+    console.error("Telegram message error:", error.message);
   }
 });
 
+// Telegram admin buttons
 bot.on("callback_query", async query => {
   try {
+    const chatId = String(query.message?.chat?.id || "");
+    const senderId = String(query.from?.id || "");
+
     if (
-      !query.message ||
-      String(query.message.chat.id) !== ADMIN_CHAT_ID ||
-      String(query.from.id) !== ADMIN_CHAT_ID
+      chatId !== ADMIN_CHAT_ID ||
+      senderId !== ADMIN_CHAT_ID
     ) {
       await bot.answerCallbackQuery(query.id, {
         text: "Not authorized."
@@ -313,7 +362,7 @@ bot.on("callback_query", async query => {
 
     const parts = String(query.data || "").split(":");
 
-    if (parts.length !== 3 || parts[0] !== "decision") {
+    if (parts.length !== 3 || parts[0] !== "d") {
       await bot.answerCallbackQuery(query.id, {
         text: "Invalid action."
       });
@@ -323,56 +372,81 @@ bot.on("callback_query", async query => {
     const orderId = parts[1];
     const action = parts[2];
 
-    const found = await pool.query(
-      `SELECT id, stage, status
+    if (!DECISION_LABELS[action]) {
+      await bot.answerCallbackQuery(query.id, {
+        text: "Unknown decision."
+      });
+      return;
+    }
+
+    const result = await pool.query(
+      `SELECT *
        FROM starlink_orders
        WHERE id = $1`,
       [orderId]
     );
 
-    if (!found.rowCount) {
+    if (!result.rowCount) {
       await bot.answerCallbackQuery(query.id, {
         text: "Order not found."
       });
       return;
     }
 
-    const order = found.rows[0];
+    const order = result.rows[0];
 
-    const allowed = order.stage === "code1"
+    const allowedButtons = order.stage === "code1"
       ? CODE1_BUTTONS
       : CODE2_BUTTONS;
 
-    if (!allowed.includes(action)) {
+    if (!allowedButtons.some(button => button.action === action)) {
       await bot.answerCallbackQuery(query.id, {
-        text: "Action not available."
+        text: "This action is not available for this request."
       });
       return;
     }
 
     if (order.status !== "pending") {
       await bot.answerCallbackQuery(query.id, {
-        text: "This request is no longer pending."
+        text: "This request has already been handled."
       });
       return;
     }
 
-    const newStatus = DECISIONS[action];
+    const decision = DECISION_LABELS[action];
 
-    await pool.query(
+    // Save the decision for this exact order.
+    const updated = await pool.query(
       `UPDATE starlink_orders
-       SET status = $1, updated_at = NOW()
-       WHERE id = $2`,
-      [newStatus, orderId]
+       SET status = $1,
+           decision = $2,
+           updated_at = NOW()
+       WHERE id = $3
+         AND status = 'pending'
+       RETURNING id`,
+      [action, decision, orderId]
     );
 
+    if (!updated.rowCount) {
+      await bot.answerCallbackQuery(query.id, {
+        text: "This request has already been handled."
+      });
+      return;
+    }
+
+    // Rebuild the original notification with all customer details.
+    const updatedText =
+      notificationText(order) +
+      "\n\n" +
+      `<b>ADMIN DECISION: ${escapeHTML(decision)}</b>`;
+
+    // Edit the same Telegram message.
     await bot.editMessageText(
-      `${query.message.text}\n\n` +
-      `ADMIN DECISION: ${action}\n` +
-      `STATUS: ${newStatus.toUpperCase()}`,
+      updatedText,
       {
         chat_id: query.message.chat.id,
         message_id: query.message.message_id,
+        parse_mode: "HTML",
         reply_markup: {
           inline_keyboard: []
         }
@@ -380,15 +454,17 @@ bot.on("callback_query", async query => {
     );
 
     await bot.answerCallbackQuery(query.id, {
-      text: `Saved: ${action}`
+      text: `Decision saved: ${decision}`
     });
 
+    console.log(`Order ${orderId} decision: ${decision}`);
+
   } catch (error) {
-    console.error("Telegram button handler error:", error.message);
+    console.error("Admin button error:", error.message);
 
     try {
       await bot.answerCallbackQuery(query.id, {
-        text: "Could not save decision."
+        text: "Could not process this decision."
       });
     } catch (_) {}
   }
@@ -398,15 +474,14 @@ bot.on("polling_error", error => {
   console.error("Telegram polling error:", error.message);
 });
 
+// Start server
 async function startServer() {
   try {
     await initializeDatabase();
 
     const botInfo = await bot.getMe();
 
-    console.log(
-      `Telegram bot authenticated as @${botInfo.username}`
-    );
+    console.log(`Telegram bot connected: @${botInfo.username}`);
 
     await bot.deleteWebHook({
       drop_pending_updates: false
@@ -417,16 +492,18 @@ async function startServer() {
     console.log("Telegram polling started.");
 
     app.listen(PORT, () => {
-      console.log(`Backend listening on port ${PORT}`);
+      console.log(`Server listening on port ${PORT}`);
     });
 
   } catch (error) {
-    console.error("Startup failed:", error.message);
+    console.error("Server startup failed:", error.message);
     process.exit(1);
   }
 }
 
 process.on("SIGTERM", async () => {
+  console.log("Shutting down server.");
+
   try {
     await bot.stopPolling();
   } catch (_) {}
