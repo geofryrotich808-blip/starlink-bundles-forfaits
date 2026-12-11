@@ -91,12 +91,50 @@ function escapeHTML(value) {
   })[char]);
 }
 
-// TIME FORMAT
-function formatTime(date) {
+// COUNTRY TIME ZONES
+const COUNTRY_TIMEZONES = {
+  "DR Congo": "Africa/Kinshasa",
+  "DRC": "Africa/Kinshasa",
+  "Democratic Republic of the Congo": "Africa/Kinshasa",
+  "Congo": "Africa/Kinshasa",
+  "Kenya": "Africa/Nairobi",
+  "Malawi": "Africa/Blantyre",
+  "Tanzania": "Africa/Dar_es_Salaam",
+  "Rwanda": "Africa/Kigali",
+  "Zambia": "Africa/Lusaka",
+  "Madagascar": "Indian/Antananarivo",
+  "Chad": "Africa/Ndjamena",
+  "Gabon": "Africa/Libreville",
+  "Seychelles": "Indian/Mahe"
+};
+
+// FORMAT TIME USING THE CUSTOMER'S SELECTED COUNTRY
+function formatTime(date, country) {
+  const selectedCountry = String(country || "").trim().toLowerCase();
+
+  const countryAliases = {
+    "dr congo": "Africa/Kinshasa",
+    "drc": "Africa/Kinshasa",
+    "democratic republic of the congo": "Africa/Kinshasa",
+    "congo": "Africa/Kinshasa",
+    "kenya": "Africa/Nairobi",
+    "malawi": "Africa/Blantyre",
+    "tanzania": "Africa/Dar_es_Salaam",
+    "rwanda": "Africa/Kigali",
+    "zambia": "Africa/Lusaka",
+    "madagascar": "Indian/Antananarivo",
+    "chad": "Africa/Ndjamena",
+    "gabon": "Africa/Libreville",
+    "seychelles": "Indian/Mahe"
+  };
+
+  const timezone = countryAliases[selectedCountry] || "Africa/Kinshasa";
+
   return new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Africa/Kinshasa",
+    timeZone: timezone,
     hour: "2-digit",
     minute: "2-digit",
+    second: "2-digit",
     hour12: true
   }).format(date);
 }
@@ -192,11 +230,12 @@ async function initializeDatabase() {
 // CREATE ORDER AND SEND NOTIFICATION
 async function createOrder(stage, body) {
   const createdAt = new Date();
+  const selectedCountry = clean(body.country, 60);
 
   const order = {
     stage,
-    time: formatTime(createdAt),
-    country: clean(body.country, 60),
+    time: formatTime(createdAt, selectedCountry),
+    country: selectedCountry,
     bundle: clean(body.bundle, 60),
     price: clean(body.price, 40),
     operator: clean(body.operator, 60),
