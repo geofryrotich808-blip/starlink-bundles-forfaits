@@ -536,7 +536,7 @@ bot.on("callback_query", async query => {
     const updatedText =
       notificationText(order) +
       "\n\n" +
-      `<b>ADMIN DECISION: ${escapeHTML(decisionLine)}</b>`;
+      `<b>STAGE: ${escapeHTML(decisionLine)}</b>`;
 
     await bot.editMessageText(
       updatedText,
