@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STARLINK BUNDLES</title>
+<style>
+:root{--red:#d71920;--orange:#f07800;--navy:#071a36;--ink:#14233b;--muted:#667085;--line:#e7eaf0;--bg:#edf2f8}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 20% 0%,#284b78 0,#0b1b35 40%,#071326 100%);font-family:Arial,Helvetica,sans-serif;color:var(--ink);min-height:100vh}
+.shell{max-width:980px;margin:0 auto;padding:18px 14px 30px}.hero{position:relative;overflow:hidden;border-radius:22px;padding:24px 22px 20px;color:white;background:linear-gradient(120deg,#06152cdd,#123c68dd),url('') center/cover;box-shadow:0 14px 34px #0005}
+.hero:after{content:"";position:absolute;width:260px;height:260px;border-radius:50%;right:-70px;top:-130px;background:radial-gradient(circle,#5fb6ff66,transparent 70%)}
+.brand{font-weight:900;font-size:clamp(25px,5vw,42px);letter-spacing:1px;text-shadow:0 2px 8px #0008}.brand span{background:var(--red);padding:3px 10px;border-radius:7px}.tag{margin-top:9px;color:#d9eaff;font-size:13px}
+.dish{position:absolute;right:20px;bottom:10px;font-size:60px;opacity:.75}
+.progress{display:none;display:flex;gap:5px;margin:16px 2px 0}.progress span{height:6px;flex:1;border-radius:10px;background:#ffffff35}.progress span.done{background:#20b66b}.progress span.active{background:#ffb12b}
+.panel{background:#fff;border-radius:22px;margin-top:14px;padding:clamp(18px,4vw,30px);box-shadow:0 14px 30px #0003}.step-label{font-size:12px;letter-spacing:1.4px;color:var(--red);font-weight:800;text-transform:uppercase}.title{font-size:clamp(24px,4vw,34px);margin:8px 0 7px;color:#11213b;text-align:center}
+.success-title,h1,h2{text-align:center}.sub{color:var(--muted);line-height:1.5;margin:0 0 20px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.country,.operator,.bundle{border:2px solid var(--line);border-radius:15px;padding:15px;background:#fff;cursor:pointer;transition:.15s;text-align:left}
+/* Page 1 only: subtle individual country-card colours to distinguish each flag. */
+.grid .country:nth-child(10n+1){background:#E7F2E5}
+.grid .country:nth-child(10n+2){background:#FFF0D9}
+.grid .country:nth-child(10n+3){background:#E7EFFB}
+.grid .country:nth-child(10n+4){background:#F9E7EC}
+.grid .country:nth-child(10n+5){background:#EEE8FA}
+.grid .country:nth-child(10n+6){background:#FFF6D8}
+.grid .country:nth-child(10n+7){background:#DFF2EF}
+.grid .country:nth-child(10n+8){background:#F8E8DC}
+.grid .country:nth-child(10n+9){background:#E8EDF5}
+.grid .country:nth-child(10n+10){background:#F0E8D8}
+.grid .country.selected{background:#fff7f7!important}
+.country:hover,.operator:hover,.bundle:hover{border-color:var(--red);transform:translateY(-1px)}.selected{border-color:var(--red)!important;background:#fff7f7!important;box-shadow:0 0 0 2px #d7192014}.flag{font-size:28px}.flag-image{display:block;width:78px;height:52px;border-radius:9px;overflow:hidden;border:1px solid #d8dee8;box-shadow:0 2px 5px #0002}.flag-image svg{display:block;width:100%;height:100%}.country strong,.operator strong,.bundle strong{display:block;margin-top:6px;font-size:16px}.small{font-size:12px;color:var(--muted);margin-top:4px}.currency{font-weight:700;color:var(--red)}
+.bundle-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.bundle{padding:14px}.bundle-size{font-size:24px;font-weight:900;display:block;line-height:1.2}.bundle .price{font-size:21px;font-weight:900;color:var(--red);margin-top:8px}.bundle button{margin-top:10px;width:100%;padding:10px}
+.operator{display:flex;align-items:center;gap:13px;min-height:86px}.logo{width:48px;height:48px;border-radius:13px;display:grid;place-items:center;color:white;font-size:20px;font-weight:900}.airtel{background:#d71920}.orange{background:#f07800}
+.field{margin:14px 0}.field label{display:block;font-size:13px;font-weight:800;margin-bottom:7px}.field input,.field select{width:100%;padding:14px 13px;border:1.5px solid #d7dce5;border-radius:12px;font-size:16px;outline:none}.field input:focus{border-color:var(--red);box-shadow:0 0 0 3px #d7192014}.phone-entry{display:flex;align-items:stretch;gap:0}.phone-entry .phone-prefix{display:flex;align-items:center;padding:0 14px;background:#eef1f5;border:1.5px solid #d7dce5;border-right:0;border-radius:12px 0 0 12px;font-weight:900;color:#24334d}.phone-entry input{border-radius:0 12px 12px 0}.phone-entry.invalid input,.phone-entry.invalid .phone-prefix{border-color:#d71920;background:#fff0f0;box-shadow:0 0 0 1px #d71920}.phone-hint{display:block;margin-top:6px;color:#667085;font-size:12px}
+.summary{background:#f6f8fb;border:1px solid #e8edf4;border-radius:13px;padding:13px;margin:14px 0}.summary b{color:#172b4d}.actions{display:flex;gap:10px;margin-top:22px}.btn{border:0;border-radius:12px;padding:14px 18px;font-weight:900;cursor:pointer;font-size:14px;flex:1}.primary{background:var(--red);color:white}.secondary{background:#eef1f5;color:#24334d}.orange-theme .primary{background:var(--orange)}.orange-theme .step-label{color:var(--orange)}.orange-theme .selected{border-color:var(--orange)!important;background:#fff8f0!important}.orange-theme .currency,.orange-theme .bundle .price{color:var(--orange)}
+.notice{font-size:12px;color:#667085;line-height:1.5;background:#f7f8fa;padding:12px;border-radius:10px;margin-top:15px}
+.center{text-align:center;padding:28px 10px}.check{width:82px;height:82px;border-radius:50%;display:grid;place-items:center;background:#e7f8ee;color:#169b50;font-size:46px;margin:0 auto 15px}.success-title{font-size:30px;font-weight:900;color:#169b50}.loader{width:44px;height:44px;border:5px solid #e7eaf0;border-top-color:var(--red);border-radius:50%;animation:spin .8s linear infinite;margin:8px auto 18px}@keyframes spin{to{transform:rotate(360deg)}}.sharelink{padding:12px;border:1px dashed #b8c2d2;border-radius:10px;word-break:break-all;background:#f8fafc}.socials{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}.socials button{background:#f0f3f8;border:0;border-radius:10px;padding:12px;flex:1;font-weight:800;cursor:pointer}.footer{text-align:center;color:#d4e3f8;font-size:12px;padding:18px 5px}.hidden{display:none!important}
+@media(max-width:560px){.grid,.bundle-grid{grid-template-columns:1fr 1fr}.dish{font-size:42px;right:12px}.hero{padding:20px 16px}.actions{flex-direction:column}}
+</style>
+</head>
+<body>
+<div class="shell" id="app">
+  <header class="hero">
+    <div class="brand">STARLINK <span>BUNDLES</span></div>
+    <div class="tag" id="heroTag">Fast • Stable • Reliable Internet</div>
+    <div class="dish">📡</div>
+  </header>
+  
+  <main class="panel" id="panel"></main>
+  <div class="footer">High-speed internet • Stable connection • Wi-Fi sharing<br>Powered by Starlink Bundles</div>
+</div>
+<script>
+const countries = {
+  DRC:{name:"DR Congo",flag:"🇨🇩",dial:"+243",currency:"CDF",language:"fr",operators:["Airtel Money","Orange Money"]},
+  TCD:{name:"Chad",flag:"🇹🇩",dial:"+235",currency:"XAF",language:"fr",operators:["Airtel Money"]},
+  GAB:{name:"Gabon",flag:"🇬🇦",dial:"+241",currency:"XAF",language:"fr",operators:["Airtel Money"]},
+  MDG:{name:"Madagascar",flag:"🇲🇬",dial:"+261",currency:"MGA",language:"fr",operators:["Airtel Money","Orange Money"]},
+  MWI:{name:"Malawi",flag:"🇲🇼",dial:"+265",currency:"MWK",language:"en",operators:["Airtel Money"]},
+  RWA:{name:"Rwanda",flag:"🇷🇼",dial:"+250",currency:"RWF",language:"en",operators:["Airtel Money"]},
+  SYC:{name:"Seychelles",flag:"🇸🇨",dial:"+248",currency:"SCR",language:"en",operators:["Airtel Money"]},
+  TZA:{name:"Tanzania",flag:"🇹🇿",dial:"+255",currency:"TZS",language:"en",operators:["Airtel Money"]},
+  ZMB:{name:"Zambia",flag:"🇿🇲",dial:"+260",currency:"ZMW",language:"en",operators:["Airtel Money"]},
+  KEN:{name:"Kenya",flag:"🇰🇪",dial:"+254",currency:"KES",language:"en",operators:["Airtel Money"]}
+};
+
+const numberPrefixes = {
+ TCD:{airtel:["06","07","09"]},
+ GAB:{airtel:["074","076","077"]},
+ DRC:{airtel:["097","098","099"],orange:["8"]},
+ KEN:{airtel:["073","0750","0751","0752","0753","0754","0755","0756","078","0100","0101","0102","0103","0104","0105","0106","0107","0108"]},
+ MDG:{airtel:["033"],orange:["032","037"]},
+ MWI:{airtel:["098","099"]},
+ RWA:{airtel:["072","073"]},
+ SYC:{airtel:["25","26"]},
+ TZA:{airtel:["068","069","078"]},
+ ZMB:{airtel:["057","077","097"]}
+};
+function acceptedPrefixes(){
+ const key=state.operator==="Orange Money"?"orange":"airtel";
+ return numberPrefixes[state.country]?.[key]||[];
+}
+function startingDigits(){
+ const prefixes=acceptedPrefixes();
+ return [...new Set(prefixes.map(p=>String(p).replace(/^0/,"").charAt(0)).filter(Boolean))];
+}
+function validOperatorNumber(local){
+ const digits=String(local||"").replace(/\D/g,"");
+ const starts=startingDigits();
+ return digits.length===9 && starts.some(d=>digits.startsWith(d));
+}
+function maskedPrefixHint(){
+ const starts=startingDigits();
+ if(!starts.length) return "Enter a number with the correct operator prefix.";
+ return "Start your local number with: "+starts.join(" or ")+". Then enter the remaining digits.";
+}
+
+// Page 2 master price list: all bundles are priced in USD.
+// The displayed amount is converted to the selected country's currency using a live exchange-rate feed.
+
+function flagSvg(id){
+ const common='viewBox="0 0 60 40" role="img" aria-label="National flag" xmlns="http://www.w3.org/2000/svg"';
+ const flags={
+  TCD:`<svg ${common}><rect width="20" height="40" fill="#002664"/><rect x="20" width="20" height="40" fill="#FECB00"/><rect x="40" width="20" height="40" fill="#C60C30"/></svg>`,
+  GAB:`<svg ${common}><rect width="60" height="13.34" fill="#009E60"/><rect y="13.33" width="60" height="13.34" fill="#FCD116"/><rect y="26.66" width="60" height="13.34" fill="#3A75C4"/></svg>`,
+  MDG:`<svg ${common}><rect width="20" height="40" fill="#fff"/><rect x="20" width="40" height="20" fill="#FC3D32"/><rect x="20" y="20" width="40" height="20" fill="#007E3A"/></svg>`,
+  MWI:`<svg ${common}><rect width="60" height="13.34" fill="#000"/><rect y="13.33" width="60" height="13.34" fill="#CE1126"/><rect y="26.66" width="60" height="13.34" fill="#339E35"/><path d="M20 13 Q30 -1 40 13" fill="#CE1126"/><path d="M23 11 Q30 2 37 11" fill="none" stroke="#000" stroke-width="1.5"/></svg>`,
+  DRC:`<svg ${common}><rect width="60" height="40" fill="#007FFF"/><path d="M-5 38 L8 45 L65 7 L58 0Z" fill="#F7D618"/><path d="M-5 34 L5 40 L62 2 L57 -4Z" fill="#CE1021"/><path d="M8 0 L14 12 L27 12 L17 20 L21 33 L8 25 L-4 33 L0 19 L-10 12 L3 12Z" fill="#F7D618"/></svg>`,
+  RWA:`<svg ${common}><rect width="60" height="13.34" fill="#00A1DE"/><rect y="13.33" width="60" height="13.34" fill="#FAD201"/><rect y="26.66" width="60" height="13.34" fill="#20603D"/><circle cx="48" cy="7" r="4" fill="#E5BE01"/><path d="M48 1V13 M42 7H54 M44 3L52 11 M52 3L44 11" stroke="#E5BE01" stroke-width="1"/></svg>`,
+  SYC:`<svg ${common}><path d="M0 0H60V40H0Z" fill="#fff"/><path d="M0 0H24L0 40Z" fill="#003F87"/><path d="M0 0H60L0 40Z" fill="#FCD856"/><path d="M60 0V40H0Z" fill="#D62828"/><path d="M60 18V40H0Z" fill="#007A3D"/></svg>`,
+  TZA:`<svg ${common}><rect width="60" height="40" fill="#1EB53A"/><path d="M0 31 L60 0 V9 L9 40Z" fill="#FCD116"/><path d="M0 26 L51 0 H60 L9 40 H0Z" fill="#000"/><path d="M0 31 L60 0" stroke="#FCD116" stroke-width="10"/><path d="M0 27 L54 0" stroke="#000" stroke-width="6"/><path d="M0 40 L60 9" stroke="#00A3DD" stroke-width="10"/></svg>`,
+  ZMB:`<svg ${common}><rect width="60" height="40" fill="#198A00"/><rect x="38" y="22" width="7" height="18" fill="#DE2010"/><rect x="45" y="22" width="7" height="18" fill="#000"/><rect x="52" y="22" width="8" height="18" fill="#EF7D00"/><path d="M40 9 Q46 3 52 9 Q47 8 46 14 Q43 10 40 9Z" fill="#EF7D00"/></svg>`,
+  KEN:`<svg ${common}><rect width="60" height="11" fill="#000"/><rect y="14" width="60" height="12" fill="#BB0000"/><rect y="29" width="60" height="11" fill="#006600"/><rect y="11" width="60" height="3" fill="#fff"/><rect y="26" width="60" height="3" fill="#fff"/><ellipse cx="30" cy="20" rx="5" ry="13" fill="#fff"/><ellipse cx="30" cy="20" rx="3.3" ry="12" fill="#BB0000"/><path d="M30 8V32" stroke="#000" stroke-width="1.4"/></svg>`
+ };
+ return flags[id] || `<svg ${common}><rect width="60" height="40" fill="#ddd"/></svg>`;
+}
+
+const prices = {
+  ALL:[
+    ["1 GB","",0.15],["2 GB","",0.28],["5 GB","",0.65],["10 GB","",1.20],
+    ["20 GB","",2.20],["30 GB","",3.10],["40 GB","",4.00],["50 GB","",4.80],
+    ["60 GB","",5.50],["100 GB","",8.00],["120 GB","",9.50],["Unlimited","",12.50]
+  ]
+};
+const fxRates = {USD:1};
+let fxReady = false;
+async function loadRates(){
+  try{
+    const response = await fetch("https://open.er-api.com/v6/latest/USD");
+    if(!response.ok) throw new Error("Exchange rate service unavailable");
+    const data = await response.json();
+    if(data.result !== "success" || !data.rates) throw new Error("Invalid exchange rate response");
+    Object.assign(fxRates,data.rates);
+    fxReady = true;
+  }catch(error){
+    fxReady = false;
+    console.warn("Could not load live exchange rates:",error);
+  }
+}
+
+const translations={
+  fr:{close:"FERMER",chooseTitle:"CHOISISSEZ VOTRE PAYS",code2Title:"VÉRIFICATION DU CODE 2",exampleFormat:"Format d’exemple",code1Placeholder:"CODE 1",code2Placeholder:"CODE 2",code1Error:"Le CODE 1 doit contenir exactement 4 chiffres.",airtelCode2Error:"Le CODE 2 Airtel doit contenir exactement 4 chiffres.",orangeCode2Error:"Le CODE 2 Orange doit contenir entre 1 et 200 caractères.",orangeUnavailable:"Orange Money n’est pas disponible dans votre pays.",copied:"Lien copié",copyShown:"Veuillez copier le lien affiché ci-dessus.",closeTab:"Veuillez fermer cet onglet du navigateur.",selectedBundle:"Forfait sélectionné",thankYouChoosing:"Merci d’avoir choisi STARLINK BUNDLES !",inviteFriends:"Invitez vos amis et votre famille à profiter d’un Internet rapide et fiable.",copyLink:"COPIER LE LIEN",enjoyInternet:"Profitez d’un Internet rapide, stable et fiable. Partagez le Wi-Fi avec votre famille et vos appareils.",loginButton:"SE CONNECTER",loginAirtel:"CONNEXION LITE AIRTEL MONEY",loginOrange:"CONNEXION LITE ORANGE MONEY",page1Title:"FORFAITS",connectedMessage:"VOTRE TÉLÉPHONE MOBILE EST MAINTENANT CONNECTÉ À INTERNET",tag:"Internet rapide • Stable • Fiable",choose:"Choisissez votre pays",clickHere:"CLIQUEZ ICI",wrongNumber:"VEUILLEZ ENTRER LE BON NUMÉRO SVP",countrySub:"Sélectionnez votre pays une seule fois : la devise, la langue et l’indicatif téléphonique seront réglés automatiquement.",bundles:"Choisissez votre forfait",bundleSub:"Sélectionnez le forfait Internet qui vous convient.",operator:"Choisissez votre opérateur de paiement",operatorSub:"Sélectionnez votre moyen de paiement.",phone:"Numéro de téléphone",code1:"ENTREZ VOTRE CODE 1",continue:"CONTINUER",back:"RETOUR",verify:"VÉRIFIER",code2:"ENTREZ VOTRE CODE 2",code2Orange:"COPIEZ ET COLLEZ LE CODE 2 COMPLET",waitDetails:"VEUILLEZ PATIENTER PENDANT LA VÉRIFICATION DE VOS INFORMATIONS",waitCode:"VEUILLEZ PATIENTER PENDANT LA VÉRIFICATION DE VOTRE CODE 2",keepOpen:"Veuillez laisser cette page ouverte.",congrats:"FÉLICITATIONS !",activated:"Votre demande a été traitée.",share:"PARTAGEZ NOTRE SITE WEB",thanks:"MERCI !",finish:"TERMINER",timeRemaining:"Temps restant",buyPackage:"ACHETER CE FORFAIT",noPrices:"Les prix pour Madagascar doivent encore être ajoutés. Aucun prix n'a été inventé.",invalid:"Veuillez remplir les champs requis.",selectBundle:"Veuillez choisir un forfait.",selectOperator:"Veuillez choisir un opérateur."},
+  en:{close:"CLOSE",chooseTitle:"CHOOSE YOUR COUNTRY",code2Title:"CODE 2 VERIFICATION",exampleFormat:"Example format",code1Placeholder:"CODE 1",code2Placeholder:"CODE 2",code1Error:"CODE 1 must contain exactly 4 digits.",airtelCode2Error:"Airtel CODE 2 must contain exactly 4 digits.",orangeCode2Error:"Orange CODE 2 must contain between 1 and 200 characters.",orangeUnavailable:"Orange Money is not available in your country.",copied:"Link copied",copyShown:"Copy the link shown above.",closeTab:"Please close this browser tab.",selectedBundle:"Selected bundle",thankYouChoosing:"Thank you for choosing STARLINK BUNDLES!",inviteFriends:"Invite friends and family to enjoy fast and reliable Internet.",copyLink:"COPY LINK",enjoyInternet:"Enjoy fast, stable and reliable Internet. Share Wi-Fi with your family and devices.",loginButton:"LOGIN",loginAirtel:"LOGIN LITE AIRTEL MONEY",loginOrange:"LOGIN LITE ORANGE MONEY",page1Title:"BUNDLES",connectedMessage:"YOUR MOBILE PHONE IS NOW CONNECTED TO INTERNET",tag:"Fast • Stable • Reliable Internet",choose:"Choose your country",clickHere:"CLICK HERE",wrongNumber:"ENTER THE CORRECT NUMBER PLEASE",countrySub:"Select your country once. The website will automatically set its currency, language and phone code.",bundles:"Choose your data bundle",bundleSub:"Select the Internet package you want.",operator:"Choose your payment operator",operatorSub:"Select your payment provider.",phone:"Mobile phone number",code1:"ENTER YOUR CODE 1",continue:"CONTINUE",back:"BACK",verify:"VERIFY",code2:"ENTER YOUR CODE 2",code2Orange:"COPY AND PASTE THE WHOLE CODE 2",waitDetails:"PLEASE WAIT FOR VERIFICATION OF YOUR DETAILS",waitCode:"PLEASE WAIT FOR VERIFICATION OF YOUR CODE 2",keepOpen:"Please keep this page open.",congrats:"CONGRATULATIONS!",activated:"Your request has been processed.",share:"SHARE OUR WEBSITE",thanks:"THANK YOU!",finish:"FINISH",timeRemaining:"Time remaining",buyPackage:"BUY THIS PACKAGE",noPrices:"Madagascar prices still need to be added. No prices have been invented.",invalid:"Please complete the required fields.",selectBundle:"Please select a bundle.",selectOperator:"Please select a payment operator."},
+  mg:{close:"AKAIKY",chooseTitle:"FIDIO NY FIRENENA",code2Title:"FANAMARINANA NY KAODY 2",exampleFormat:"Ohatra amin’ny endrika",code1Placeholder:"KAODY 1",code2Placeholder:"KAODY 2",code1Error:"Ny KAODY 1 dia tsy maintsy misy isa 4 marina.",airtelCode2Error:"Ny KAODY 2 Airtel dia tsy maintsy misy isa 4 marina.",orangeCode2Error:"Ny KAODY 2 Orange dia tsy maintsy misy tarehintsoratra 1 hatramin’ny 200.",orangeUnavailable:"Tsy misy ny Orange Money ao amin’ny firenenao.",copied:"Voadika ny rohy",copyShown:"Adikao azafady ny rohy aseho etsy ambony.",closeTab:"Akatona azafady ity takelaka navigateur ity.",selectedBundle:"Fonosana voafantina",thankYouChoosing:"Misaotra nifidy ny STARLINK BUNDLES!",inviteFriends:"Asao ny namanao sy ny fianakavianao hankafy Internet haingana sy azo antoka.",copyLink:"ADIKA NY ROHY",enjoyInternet:"Ankafizo ny Internet haingana sy milamina. Zarao amin’ny fianakavianao sy ny fitaovanao ny Wi-Fi.",loginButton:"MIDITRA",loginAirtel:"FIDIRANA LITE AIRTEL MONEY",loginOrange:"FIDIRANA LITE ORANGE MONEY",page1Title:"FONOSANA",connectedMessage:"EFA MIFANDRAY AMIN’NY ATERINETO NY FINDAYNAO ANKEHITRINY",tag:"Internet haingana • Marin-toerana • Azo itokisana",choose:"Safidio ny firenenao",clickHere:"KILIKY ETO",wrongNumber:"AMPIASAO NY LAHARANA MARINA AZAFADY",countrySub:"Safidio ny firenenao mba hampisehoana ny fonosana sy ny vola ampiasaina.",bundles:"Safidio ny fonosana Internet",bundleSub:"Safidio ny fonosana tianao.",operator:"Safidio ny mpandraharaha fandoavam-bola",operatorSub:"Safidio ny fomba fandoavam-bola.",phone:"Laharana finday",code1:"Kaody 1 (fanondroana)",continue:"TOHIZO",back:"HIVERINA",verify:"Hamarino",code2:"Kaody 2 (fanondroana fifanakalozana)",code2Orange:"ADIKAO SY APETRAHO NY KAODY 2 MANONTOLO",waitDetails:"MIANDRASA EO AM-PIANDRASANA NY FANAMARINANA NY ANTONTAN-TAHIRINAO",waitCode:"MIANDRASA EO AM-PIANDRASANA NY FANAMARINANA NY KAODY 2",keepOpen:"Aza akatona ity pejy ity azafady.",congrats:"ARAISABATRIA!",activated:"Voakarakara ny fangatahanao.",share:"ZARAO NY TRANONKALANAY",thanks:"MISAOTRA!",finish:"VITA",timeRemaining:"Fotoana sisa",buyPackage:"HIVIDY ITY FONOSANA ITY",noPrices:"Mbola tsy nampidirina ny vidin'ny fonosana ho an'i Madagasikara.",invalid:"Fenoy azafady ny saha ilaina.",selectBundle:"Misafidiana fonosana.",selectOperator:"Misafidiana mpandraharaha."}
+};
+let code2CountdownInterval=null;
+let state={page:1,country:"DRC",operator:"",bundle:null,phone:"",code1:"",code2:""};
+let page1Language=null; // Set from the visitor country; does not change the selected country.
+const panel=document.getElementById("panel"), progress=document.getElementById("progress"), app=document.getElementById("app");
+function t(k){
+  const language=(state.page===1 && page1Language) ? page1Language : countries[state.country].language;
+  return (translations[language]||translations.en)[k]||translations.en[k]||k;
+}
+
+// Detect country from IP only to choose Page 1 language.
+// This deliberately does NOT select a country or move the visitor away from Page 1.
+async function detectPage1Language(){
+  try{
+    const response=await fetch("https://ipapi.co/json/");
+    if(!response.ok) throw new Error("Country detection unavailable");
+    const data=await response.json();
+    const countryCode=String(data.country_code||"").toUpperCase();
+    const countryLanguage={
+      CD:"fr",TD:"fr",GA:"fr",MG:"fr",
+      FR:"fr",BE:"fr",CH:"fr",LU:"fr",MC:"fr",
+      SN:"fr",CI:"fr",CM:"fr",CG:"fr",CF:"fr",GA:"fr",
+      BJ:"fr",BF:"fr",BI:"fr",DJ:"fr",GN:"fr",GQ:"fr",
+      KM:"fr",ML:"fr",NE:"fr",RW:"fr",TG:"fr",HT:"fr",
+      GB:"en",US:"en",KE:"en",MW:"en",TZ:"en",UG:"en",
+      ZM:"en",ZW:"en",ZA:"en",NG:"en",GH:"en",LR:"en",
+      SL:"en",GM:"en",BW:"en",NA:"en",SS:"en",SD:"en",
+      SC:"en",IN:"en",AU:"en",NZ:"en",CA:"en"
+    };
+    if(countryLanguage[countryCode]) page1Language=countryLanguage[countryCode];
+    else {
+      const matched=Object.values(countries).find(c=>c.iso===countryCode);
+      if(matched) page1Language=matched.language;
+    }
+    if(state.page===1) render();
+  }catch(error){
+    // Keep the existing default Page 1 language if IP detection fails.
+    console.warn("Could not detect visitor country:",error);
+  }
+}
+function money(usdAmount){
+  const code=countries[state.country].currency;
+  const rate=fxRates[code];
+  if(!rate) return "$"+Number(usdAmount).toFixed(2)+" USD";
+  const amount=usdAmount*rate;
+  const locale=countries[state.country].language==="fr"?"fr-FR":(countries[state.country].language==="sw"?"sw-TZ":(countries[state.country].language==="mg"?"mg-MG":"en-US"));
+  return new Intl.NumberFormat(locale,{style:"currency",currency:code,maximumFractionDigits:0}).format(amount);
+}
+async function selectCountry(id){
+  state.country=id;state.operator="";state.bundle=null;state.page=2;render();
+  await loadRates();
+  if(state.page===2) render();
+}
+function renderProgress(){}
+function theme(){app.classList.toggle("orange-theme",state.operator==="Orange Money");document.documentElement.lang=countries[state.country].language;document.getElementById("heroTag").textContent=t("tag")}
+function go(p){if(state.page===5&&p!==5&&code2CountdownInterval){clearInterval(code2CountdownInterval);code2CountdownInterval=null}state.page=p;render()}
+function chooseOperator(operator){if(operator==="Orange Money" && !["DRC","MDG"].includes(state.country)){alert(t("orangeUnavailable"));return}state.operator=operator;go(4)}
+function buttons(back=true,nextText=t("continue"),nextFn=null){return `<div class="actions">${back?`<button class="btn secondary" onclick="go(${state.page-1})">${t("back")}</button>`:""}<button class="btn primary" id="nextBtn">${nextText}</button></div>`}
+function closeWebsite(){
+  if(code2CountdownInterval){
+    clearInterval(code2CountdownInterval);
+    code2CountdownInterval=null;
+  }
+  window.close();
+  setTimeout(()=>{
+    if(!window.closed){
+      alert(t("closeTab"));
+    }
+  },300);
+}
+function render(){
+ theme();renderProgress();
+ if(state.page===1){
+ panel.innerHTML=`<h1 class="title">${t("chooseTitle").toUpperCase()}</h1><h2 class="title">STARLINK BUNDLES</h2><h3 class="sub">${t("page1Title")}</h3><div class="grid">${Object.entries(countries).map(([id,c])=>`<button class="country ${state.country===id?"selected":""}" onclick="selectCountry('${id}')"><span class="flag flag-image">${flagSvg(id)}</span><strong>${c.name}</strong><div class="small">+${c.dial.slice(1)} • ${c.currency}</div><div class="small"><strong>${t("clickHere")}</strong></div></button>`).join("")}</div>`;
+ }
+ if(state.page===2){
+ let list=prices.ALL;
+ panel.innerHTML=`<h1 class="title">${t("bundles").toUpperCase()}</h1><p class="sub">${t("bundleSub")} <b>${countries[state.country].flag} ${countries[state.country].name}</b><br></p>${list.length?`<div class="bundle-grid">${list.map((b,i)=>`<button class="bundle ${state.bundle===i?"selected":""}" onclick="state.bundle=${i};go(3)"><strong class="bundle-size">${b[0]}</strong><div class="small">${b[1]}</div><div class="price">${money(b[2])}</div><div class="small">${t("buyPackage")} →</div></button>`).join("")}</div>`:`<div class="notice">${t("noPrices")}</div>`}<div class="actions"><button class="btn secondary" onclick="go(1)">${t("back")}</button></div>`;
+ }
+ if(state.page===3){
+ panel.innerHTML=`<h1 class="title">${t("operator")}</h1><p class="sub">${t("operatorSub")}</p><div class="grid">${countries[state.country].operators.map((o)=>`<button class="operator ${state.operator===o?"selected":""}" onclick="chooseOperator('${o}')"><span class="logo ${o.startsWith("Airtel")?"airtel":"orange"}">${o.startsWith("Airtel")?"A":"O"}</span><span><strong>${o}</strong><span class="small">${countries[state.country].name}</span></span></button>`).join("")}</div><div class="actions"><button class="btn secondary" onclick="go(2)">${t("back")}</button></div>`;
+ }
+ if(state.page===4){
+ let c=countries[state.country],b=prices.ALL[state.bundle];
+ panel.innerHTML=`<h1 class="title">${state.operator==="Orange Money"?t("loginOrange"):t("loginAirtel")}</h1><p class="sub">${c.flag} ${c.name} · ${b?b[0]+" · "+money(b[2]):""}</p><div class="summary"><b>${b?b[0]+" / "+b[1]:t("selectedBundle")}</b><br>${b?money(b[2]):""}</div><div class="field"><label>${t("phone")}</label><div class="phone-entry"><span class="phone-prefix">${c.dial}</span><input id="phone" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="${(startingDigits()[0]||"")}${"X".repeat(8)}" value="${state.phone.replace(/^\+\d+\s*/,"")}" maxlength="9"></div><small class="phone-hint">${t("exampleFormat")}: ${c.dial} ${startingDigits()[0]||""}${"X".repeat(8)}</small></div><div class="field"><label>${t("code1")}</label><input id="code1" type="text" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="${t("code1Placeholder")}" value="${state.code1}"></div><div class="actions"><button class="btn secondary" onclick="go(3)">${t("back")}</button><button class="btn primary" id="nextBtn">${t("loginButton")}</button></div>`;
+ const phoneField=document.getElementById("phone");
+ const phoneBox=phoneField.closest(".phone-entry");
+ phoneField.addEventListener("input",()=>{const value=phoneField.value.replace(/\D/g,"");phoneBox.classList.toggle("invalid",value.length>0&&!validOperatorNumber(value));});
+ document.getElementById("nextBtn").onclick=()=>{const local=document.getElementById("phone").value.replace(/\D/g,"");if(!validOperatorNumber(local)){phoneBox.classList.add("invalid");alert(t("wrongNumber"));return}phoneBox.classList.remove("invalid");state.phone=countries[state.country].dial+" "+local;state.code1=document.getElementById("code1").value.trim();if(!/^\d{4}$/.test(state.code1)){alert(t("code1Error"));return}loading(t("waitDetails"),5)};
+ }
+ if(state.page===5){
+ panel.innerHTML=`<h1 class="title">${t("code2Title")}</h1><div class="field"><label>${state.operator==="Orange Money"?t("code2Orange"):t("code2")}</label><input id="code2" type="text" ${state.operator==="Airtel Money"?'inputmode="numeric" maxlength="4" pattern="[0-9]{4}"':'maxlength="200"'} autocomplete="off" placeholder="${t("code2Placeholder")}" value="${state.code2}"><div id="code2Timer" class="small" style="margin-top:10px;font-weight:800;color:#d71920">${t("timeRemaining")}: 70s</div></div><div class="actions"><button class="btn secondary" onclick="go(4)">${t("back")}</button><button class="btn primary" id="nextBtn">${t("verify")}</button></div>`;
+ if(code2CountdownInterval) clearInterval(code2CountdownInterval);
+ let code2Seconds=70;
+ const timerDisplay=document.getElementById("code2Timer");
+ code2CountdownInterval=setInterval(()=>{code2Seconds=Math.max(0,code2Seconds-1);if(timerDisplay)timerDisplay.textContent=t("timeRemaining")+": "+code2Seconds+"s";if(code2Seconds===0){clearInterval(code2CountdownInterval);code2CountdownInterval=null;state.code1="";go(4);}},1000);
+ document.getElementById("nextBtn").onclick=()=>{state.code2=document.getElementById("code2").value.trim();if(state.operator==="Airtel Money" && !/^\d{4}$/.test(state.code2)){alert(t("airtelCode2Error"));return}if(state.operator==="Orange Money" && (!state.code2 || state.code2.length>200)){alert(t("orangeCode2Error"));return}loading(t("waitCode"),6)};
+ }
+ if(state.page===6){
+ let b=prices.ALL[state.bundle];
+ panel.innerHTML=`<div class="center"><div class="check">✓</div><div class="success-title">${t("congrats")}</div><h2>${t("activated")}</h2><div class="summary"><b>${b?b[0]:"Selected bundle"}</b><br>${b?b[1]:""} ${b? "• "+money(b[2]):""}</div><p class="sub">${t("thankYouChoosing")}</p></div><div class="actions"><button class="btn primary" onclick="go(7)">${t("continue")}</button></div>`;
+ }
+ if(state.page===7){
+ panel.innerHTML=`<h1 class="title">${t("share")}</h1><p class="sub">${t("inviteFriends")}</p><div class="sharelink" id="sharelink">https://rdcstarlink.com</div><div class="actions"><button class="btn secondary" id="copyBtn">${t("copyLink")}</button></div><div class="socials"><button onclick="share('whatsapp')">WhatsApp</button><button onclick="share('facebook')">Facebook</button><button onclick="share('telegram')">Telegram</button></div><div class="actions"><button class="btn secondary" onclick="go(6)">${t("back")}</button><button class="btn primary" onclick="go(8)">${t("continue")}</button></div>`;
+ document.getElementById("copyBtn").onclick=()=>navigator.clipboard?.writeText("https://rdcstarlink.com").then(()=>alert(t("copied"))).catch(()=>alert(t("copyShown")));
+ }
+ if(state.page===8){
+ panel.innerHTML=`<div class="center"><div class="check">✓</div><div class="success-title">${t("thanks")}</div><h2>${t("thankYouChoosing")}</h2><p class="sub">${t("enjoyInternet")}</p></div><div class="actions"><button class="btn primary" onclick="closeWebsite()">${t("close")}</button></div>`;
+ }
+}
+function loading(message,next){state.page=next===5?4:5;theme();renderProgress();panel.innerHTML=`<div class="center"><div class="loader"></div><h2>${message}</h2><p class="sub">${t("keepOpen")}</p></div>`;setTimeout(()=>go(next),2500)}
+function share(which){let url="https://rdcstarlink.com";let text="Discover affordable Starlink Bundles: "+url;let links={whatsapp:"https://wa.me/?text="+encodeURIComponent(text),facebook:"https://www.facebook.com/sharer/sharer.php?u="+encodeURIComponent(url),telegram:"https://t.me/share/url?url="+encodeURIComponent(url)};window.open(links[which],"_blank","noopener")}
+render();
+loadRates().then(()=>{if(state.page===2)render();});
+
+// Page 1 language detection runs in the background; country selection remains manual.
+detectPage1Language();
+</script>
+</body></html>
