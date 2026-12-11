@@ -1,4 +1,3 @@
-
 require("dotenv").config();
 
 const express = require("express");
@@ -463,11 +462,16 @@ bot.on("callback_query", async query => {
       return;
     }
 
+    // ONLY CHANGE: Add next-step message after Code 1 approval.
+    const decisionLine = order.stage === "code1" && action === "approve"
+      ? "✅ APPROVED ➡️ NEXT: CODE 2"
+      : decision;
+
     // Update the same original Telegram notification.
     const updatedText =
       notificationText(order) +
       "\n\n" +
-      `<b>ADMIN DECISION: ${escapeHTML(decision)}</b>`;
+      `<b>ADMIN DECISION: ${escapeHTML(decisionLine)}</b>`;
 
     await bot.editMessageText(
       updatedText,
